@@ -13,7 +13,8 @@ Die Ziele des Nutzers:
 
 ## Stand
 
-- **Aktuelles Release: `v0.13.0`.** Seit der letzten Übergabe dazugekommen:
+- **Aktuelles Release: `v0.13.1`.** Es behebt einen Fehler, den es seit `v0.10.0` gab: Der Sprachfilter hielt während seiner Rechnung die Sperre auf dem Aufnahmepuffer. Unter Windows ging dadurch etwa ein Drittel des Tons verloren, Wörter fehlten und Sätze kamen zerstückelt an. Der Nutzer hat den Fix unter Windows bestätigt: 12,8 s statt 8,8 s für denselben Absatz, der Text ist wieder sauber. Details in TASK-24.
+- **Davor, bis `v0.13.0`, dazugekommen:**
   - **Sprachfilter (Silero-VAD)** statt Pegelmessung für Auto-Stopp und Zuschnitt. Das Modell `ggml-silero-v5.1.2.bin` (0,9 MB) wird beim ersten Laden mit Prüfsumme nach `~/.mundwerk/models/` geholt. Fehlt es oder scheitert es, nutzt Mundwerk die alte Pegelmethode und schreibt das ins Protokoll.
   - **Kein doppelter Text mehr:** Whisper bekommt wieder das volle 30-s-Fenster (`set_audio_ctx` entfernt).
   - **Modell und Sprachfilter** stehen unter der Modellauswahl gleich aufgebaut da, jeweils „Lokal“ und darunter „Web“.
@@ -21,7 +22,6 @@ Die Ziele des Nutzers:
   - **Zuletzt verwendetes Modell und Sprache** werden gemerkt (`~/.mundwerk/model`, `~/.mundwerk/language`).
 - **Unter Windows vom Nutzer bestätigt:**
   - Auto-Stopp 4 s nach dem letzten Wort, auch auf seinem leisen Mikrofon („Sprache laut VAD: 1,7 s von 6,5 s“).
-  - GPU-Zeit mit vollem Fenster: 2,5 s Audio in 1,7 s.
   - Icon in Titelleiste, Taskleiste und Explorer.
   - Neue Darstellung von Modell und Sprachfilter.
   - Seit `v0.8.0` schon: GPU in der Fußzeile, Kürzel aus VS Code heraus, Töne, `Strg+V`.
@@ -37,11 +37,12 @@ Die Ziele des Nutzers:
    - Text der Fußzeile und Zeile „Text erkannt“ im Protokoll
    - Funktioniert `⌃⌥Leertaste`?
    - Erscheint das Icon im Dock?
+   - Fehlen bei längeren Diktaten Wörter? Ob der Tonverlust aus TASK-24 auch den Mac betraf, ist ungeprüft.
 2. Sonst steht nichts an. Neue Wünsche des Nutzers als Task anlegen (siehe Stolperfallen, Backlog).
 
 ## Offene Entscheidungen
 
-- **Tempo mit vollem Zeitfenster:** Auf der GPU braucht Whisper jetzt etwa 0,7 s pro Sekunde Audio statt 0,17 s, auf der CPU etwa dreimal so lange wie vorher. Der Nutzer hat das volle Fenster gewählt, weil das verkleinerte Fenster einen 9-s-Satz doppelt ausgab. Mögliche Abhilfe: ein großzügigeres Fenster (`audio_ctx` 768 und 1024 waren korrekt, 534 nicht). Belegt ist das aber nur mit einer einzigen Aufnahme, Details in TASK-20. Nur angehen, wenn der Nutzer die Wartezeit stört, und dann mit mehreren Aufnahmen messen.
+- **Tempo mit vollem Zeitfenster:** Auf der GTX 1070 des Nutzers braucht jedes Diktat etwa 2,5 bis 3,2 s, egal wie lang es ist. Mit dem verkleinerten Fenster in `v0.9.1` waren es 0,7 s für 3 s Audio und 1,9 s für 14 s. Auf der CPU dauert es etwa dreimal so lange wie vorher. Der Nutzer hat das volle Fenster gewählt, weil das verkleinerte Fenster einen 9-s-Satz doppelt ausgab. Mögliche Abhilfe: ein großzügigeres Fenster (`audio_ctx` 768 und 1024 waren korrekt, 534 nicht). Belegt ist das aber nur mit einer einzigen Aufnahme, Details in TASK-20. Nur angehen, wenn der Nutzer die Wartezeit stört, und dann mit mehreren Aufnahmen messen.
 - **GPU unter WSL:** Vulkan sieht dort keine NVIDIA-Karte, das ginge nur mit einem CUDA-Build als zweitem Artefakt. Bisher gilt: unter WSL die CPU, für die GPU die Windows-`.exe`.
 - **Sprache der Oberfläche:** im Moment Deutsch. Englisch oder umschaltbar wurde nie besprochen.
 - **Signieren:** Der Nutzer hat entschieden, die `.exe` nicht zu signieren. Die Mac-App ist ebenfalls nur ad-hoc signiert und nicht notarisiert. Beide Wege zum Öffnen („Trotzdem ausführen“ bzw. „Trotzdem öffnen“) stehen im README. Für Windows-Signaturen wäre die SignPath Foundation der erste Schritt, für Open Source kostenlos. Für den Mac kostet das Apple-Konto 99 $ im Jahr.
@@ -51,7 +52,7 @@ Die Ziele des Nutzers:
 
 **Releases**
 - **Push auf `main` = Release:** Jeder `feat`- oder `fix`-Commit auf `main` erzeugt ein Release. Der Berechtigungsschutz blockiert `git push` und `gh release create`, solange der Nutzer nicht ausdrücklich „push“ sagt. Ein „ja“ zum Einbauen reicht nicht.
-- **Wegwerf-PR als Vorab-Prüfung:** Für Änderungen, die nur auf einem Runner prüfbar sind (Mac-Skript, Windows-Ressourcen), einen Branch `test/…` pushen und einen Entwurfs-PR öffnen. Der baut und testet alle drei Plattformen, ohne zu releasen. Danach mit `gh pr close <n> --delete-branch` schließen und lokal `git branch -D`. So geschehen mit PR #1 bis #3.
+- **Wegwerf-PR als Vorab-Prüfung:** Für Änderungen, die nur auf einem Runner prüfbar sind (Mac-Skript, Windows-Ressourcen), einen Branch `test/…` pushen und einen Entwurfs-PR öffnen. Der baut und testet alle drei Plattformen, ohne zu releasen. Soll ein Fix aus dem Testbranch auf `main`, ihn **zuerst** per `git cherry-pick` nach `main` holen und erst dann den PR mit `gh pr close <n> --delete-branch` schließen. Der Befehl löscht auch den lokalen Branch und wechselt auf `main`, danach findet man den Commit nur noch im Reflog. So geschehen mit PR #1 bis #4, die Test-`.exe` liegt als Artefakt des CI-Laufs bereit.
 - **Release-Texte:** Nach jedem grünen Release kommt ein deutscher Text für Nutzer über die generierte Commit-Liste (`gh release edit <tag> --notes-file …`). Die Regel steht in `.claude/rules/release-notes.md`, frühere Releases dienen als Vorbild. `gh release edit` antwortet gelegentlich mit HTTP 500/502, dann wiederholen und am Ende prüfen.
 - **Release nur halb erschienen** (bei `v0.6.0` und `v0.10.0`): Der Tag ist da, das GitHub-Release fehlt, weil GitHub den Push von `refs/notes/semantic-release-…` ablehnt. Ein Neustart hilft nicht. Lösung: Artefakte mit `gh run download <id>` holen, die Version prüfen (im Linux-Binary und in der `.exe` als Text, im Mac-Zip in der `Info.plist`), dann `gh release create <tag> --verify-tag --latest` mit Release-Text und von Hand nachgebauter Commit-Liste. Der Lauf bleibt rot. Die Ursache ist nicht untersucht.
 - **Mac-Runner:** Sie warten bei GitHub teils über 10 Minuten. Einmal wurde ein Job nach 15 Minuten ohne einen einzigen Schritt abgebrochen, dann hilft `gh run rerun <id> --failed`.
@@ -78,8 +79,12 @@ Die Ziele des Nutzers:
 - **`no_speech_probability()` von whisper.cpp ist bei `large-v3-turbo-q5_0` immer 0,000.** Als Filter ungeeignet.
 - **Ungeprüft mit VAD:** wie es auf Klopfen und Tippen reagiert. Anmerkungen von Whisper wie „*Signal*“ oder „[Musik]“ werden nicht gefiltert.
 - **„Rückgängig“** übersteht ein Diktat und setzt den geleerten Text **vor** das neue (`restore_cleared`).
+- **Im UI-Thread nie lange den Sample-Puffer sperren:** Der Audio-Callback in `build_stream` wartet auf dieselbe Sperre, und Windows verwirft den Ton, den er in der Zeit nicht los wird. Unter der Sperre nur kopieren oder kurz lesen, gerechnet wird danach. So entstand der Tonverlust in TASK-24.
+- **Ungeklärt bei TASK-24:** Ein VAD-Schritt braucht unter WSL höchstens 13 ms je 0,5 s, das erklärt keine 35 % Verlust. Fehlen wieder Wörter, steckt vielleicht noch mehr dahinter.
+- **Erkennungsqualität prüfen mit festen Texten:** Der Nutzer spricht dieselben Texte in der alten und der neuen Version ein (unter Windows mit `large-v3-turbo`, alte `.exe` von der Release-Seite) und schickt den Text und die Protokollzeilen. Das „von … s“ aus „Sprache laut VAD: … s von … s“ zeigt, wie viel Ton ankam: Ist es deutlich kürzer als die Sprechdauer, fehlt Ton. Bewährt hat sich ein langer Absatz von etwa 14 s: „Wir haben gestern die Konfiguration geändert, und seitdem startet der Server nicht mehr richtig. Ich vermute, dass die Umgebungsvariable für die Datenbank fehlt, aber sicher bin ich mir nicht. Kannst du dir die Logdateien ansehen und mir sagen, was dort steht?“ Dazu kurze Sätze, ein Satz mit 2 s Pause in der Mitte, Zahlen mit Englisch („GTX 1070“) und ein Satz, mit dem man sofort nach dem Kürzel loslegt.
 
 **Testen unter WSLg**
+- **Tonverlust zeigt sich unter WSL nicht:** Ein 17,1-s-Ton kam mit dem alten und dem neuen Code gleich lang an. Alles, was die Aufnahme betrifft, lässt sich nur unter Windows prüfen.
 - **App starten:** mit `setsid env -u WAYLAND_DISPLAY ./target/release/mundwerk >/dev/null 2>&1 &`. Ohne `setsid` stirbt der Prozess, sobald der Shell-Befehl endet. Laufende Instanzen vorher beenden (`pkill -x mundwerk`).
 - **Jedes Warten begrenzen:** Schleifen wie „warten, bis ‚Text erkannt‘ im Protokoll steht“ immer mit `timeout` umschließen. Einmal hing ein Test endlos, weil ein Klick nicht angekommen war.
 - **Klicks:** Fenster-ID mit `xdotool search --name '^Mundwerk$'` holen, dann `xdotool mousemove --window <id> x y`, `mousedown 1` und `mouseup 1` als **getrennte** Aufrufe mit kurzen Pausen. Ob die Aufnahme läuft, am Fenstertitel prüfen („● Aufnahme – Mundwerk“).
