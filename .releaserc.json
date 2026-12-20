@@ -16,8 +16,8 @@
 					{ "path": "dist/mundwerk-windows-x86_64.exe", "label": "mundwerk-windows-x86_64.exe" },
 					{ "path": "dist/mundwerk-macos-arm64.zip", "label": "mundwerk-macos-arm64.zip" }
 				],
-				"successComment": false,
-				"failComment": false,
+				"successCommentCondition": false,
+				"failCommentCondition": false,
 				"releasedLabels": false
 			}
 		]
