@@ -105,6 +105,8 @@ jobs:
       - uses: jakoch/install-vulkan-sdk-action@v1
         if: runner.os != 'macOS'
         with:
+          # shortcut: 1.4.370.0 rejects the shaders of whisper-rs-sys 0.15.0 (RoundingModeRTE set twice); unpin once a newer whisper-rs-sys builds with it.
+          vulkan_version: 1.4.363.1
           install_runtime: false
           cache: true
       - name: Linux dependencies
